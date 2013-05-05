@@ -28,15 +28,6 @@ sub find_video {
 
   my $page_url = $browser->uri->as_string;
 
-  # Determine series and episode. Channel 4 sometimes have these backwards,
-  # but as long as they differ there's less risk of overwriting or
-  # incorrectly resuming previous episodes from the same series.
-  my $series_and_episode;
-  if ($browser->content =~ /<meta\ property="og:image"
-                            \ content="\S+series-(\d+)\/episode-(\d+)/x) {
-    $series_and_episode = sprintf "S%02dE%02d", $1, $2;
-  }
-
   # Create a uid
   my $uid = int(time*1000);
 
@@ -74,7 +65,13 @@ sub find_video {
   my $xml;
 
 
-  # Check for mp4 if not then try different assetId
+  # Determine series and episode. Channel 4 sometimes have these backwards,
+  # but as long as they differ there's less risk of overwriting or incorrectly
+  # resuming previous episodes from the same series.  Currently take this from
+  # dc:relation.SeriesNumber and sd:relation.EpisodeNumber below
+  my $series_and_episode;
+
+# Check for mp4 if not then try different assetId
   my $lower_id = 0;
   my $upper_id = 9999999;
   if ($xml_ref->{assetInfo}->{uriData}->{streamUri} !~ /mp4$/ ) {
@@ -107,6 +104,9 @@ sub find_video {
             ' Episode ' . $entry->{'dc:relation.EpisodeNumber'} .
             ' ProgrammeId ' . $entry->{'dc:relation.programmeId'} .
             ' Url ' . $ps3_url;
+	  $series_and_episode = sprintf("S%02dE%02d",
+					$entry->{'dc:relation.SeriesNumber'},
+					$entry->{'dc:relation.EpisodeNumber'});
           $raw_xml = $browser->get($ps3_url);
           if ($browser->success) {
             my $xml_off = from_xml($raw_xml);
@@ -202,7 +202,7 @@ sub find_video {
   if (@title_components) {
     $title = join " - ", @title_components;
   }
-  
+  debug("title_to_filename on $title");
   my $filename = title_to_filename($title, "flv");
 
   # Get subtitles if necessary.
