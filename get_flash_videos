@@ -42,6 +42,7 @@ use FlashVideo::Mechanize;
 use FlashVideo::Downloader;
 use FlashVideo::RTMPDownloader;
 use FlashVideo::FFmpegDownloader;
+use FlashVideo::F4VDownloader;
 use FlashVideo::Search;
 use FlashVideo::Utils;
 use FlashVideo::VideoPreferences;
@@ -411,6 +412,10 @@ sub download {
       if (defined($data->{downloader}) && $data->{downloader} eq "ffmpeg") {
         $downloader = FlashVideo::FFmpegDownloader->new;
         $file ||= $data->{flv};
+      } elsif (defined($data->{downloader}) && $data->{downloader} eq "f4m") {
+	$downloader = FlashVideo::F4VDownloader->new;
+	$file ||= $data->{flv};
+	$data->{prefs} = $prefs;
       } else {
         # RTMP data
         $downloader = FlashVideo::RTMPDownloader->new;
